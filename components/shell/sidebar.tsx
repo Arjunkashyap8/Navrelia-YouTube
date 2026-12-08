@@ -1,19 +1,27 @@
 "use client";
 
-import { LogOut, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { LogOut, PanelLeftClose, PanelLeftOpen, X, Youtube } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SHARED_KEYS } from "@/lib/filters";
-import { NAV } from "@/lib/nav";
+import { NAV, YT_NAV, type NavGroup } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { useNav } from "./nav-context";
 
 /** Query params that carry across modules (date range, comparison, filters). */
 const SHARED_PARAMS = SHARED_KEYS;
 
-function NavLinks({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
+function NavLinks({
+  collapsed,
+  onNavigate,
+  nav,
+}: {
+  collapsed: boolean;
+  onNavigate?: () => void;
+  nav: NavGroup[];
+}) {
   const pathname = usePathname();
   const params = useSearchParams();
   const carry = new URLSearchParams();
@@ -25,7 +33,7 @@ function NavLinks({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: 
 
   return (
     <nav aria-label="Modules" className="flex-1 overflow-y-auto px-3 py-2">
-      {NAV.map((group) => (
+      {nav.map((group) => (
         <div key={group.label} className="mb-4">
           {!collapsed && (
             <p className="flex items-center gap-1.5 px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -37,6 +45,7 @@ function NavLinks({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: 
                     group.tag === "GA4" && "bg-orange-50 text-orange-700",
                     group.tag === "GSC" && "bg-blue-50 text-blue-700",
                     group.tag === "GA4 + GSC" && "bg-brand-50 text-brand-800",
+                    group.tag === "YouTube" && "bg-red-50 text-red-700",
                   )}
                 >
                   {group.tag}
@@ -57,11 +66,19 @@ function NavLinks({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: 
                   aria-label={collapsed ? item.label : undefined}
                   className={cn(
                     "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600",
-                    active ? "bg-brand-50 text-brand-800" : "text-slate-600 hover:bg-slate-100 hover:text-ink",
+                    active
+                      ? "bg-brand-50 text-brand-800"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-ink",
                     collapsed && "justify-center px-0",
                   )}
                 >
-                  <Icon className={cn("size-[18px] shrink-0", active ? "text-brand-700" : "text-slate-400")} aria-hidden />
+                  <Icon
+                    className={cn(
+                      "size-[18px] shrink-0",
+                      active ? "text-brand-700" : "text-slate-400",
+                    )}
+                    aria-hidden
+                  />
                   {!collapsed && <span className="truncate">{item.label}</span>}
                 </Link>
               );
@@ -85,16 +102,24 @@ function NavLinks({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: 
   );
 }
 
-function Brand({ collapsed }: { collapsed: boolean }) {
+export type SidebarBrand = "navrelia" | "youtube";
+
+function Brand({ collapsed, brand }: { collapsed: boolean; brand: SidebarBrand }) {
+  const yt = brand === "youtube";
   return (
     <div className={cn("flex h-16 items-center gap-2.5 px-5", collapsed && "justify-center px-0")}>
-      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-700 text-sm font-bold text-white">
-        N
+      <div
+        className={cn(
+          "flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold text-white",
+          yt ? "bg-red-600" : "bg-brand-700",
+        )}
+      >
+        {yt ? <Youtube className="size-[18px]" aria-hidden /> : "N"}
       </div>
       {!collapsed && (
         <div className="leading-tight">
           <p className="text-body font-semibold text-ink">Navrelia</p>
-          <p className="text-caption text-muted">Command Center</p>
+          <p className="text-caption text-muted">{yt ? "YouTube Analytics" : "Command Center"}</p>
         </div>
       )}
     </div>
@@ -106,7 +131,9 @@ async function logout() {
   window.location.href = "/login";
 }
 
-export function Sidebar({ gateEnabled }: { gateEnabled: boolean }) {
+/** `brand` picks both the logo and the menu (menus hold icon components, so they can't be passed from a server layout). */
+export function Sidebar({ gateEnabled, brand = "navrelia" }: { gateEnabled: boolean; brand?: SidebarBrand }) {
+  const nav = brand === "youtube" ? YT_NAV : NAV;
   const { collapsed, setCollapsed, mobileOpen, setMobileOpen } = useNav();
   const pathname = usePathname();
 
@@ -121,9 +148,14 @@ export function Sidebar({ gateEnabled }: { gateEnabled: boolean }) {
           collapsed ? "w-16" : "w-60",
         )}
       >
-        <Brand collapsed={collapsed} />
-        <NavLinks collapsed={collapsed} />
-        <div className={cn("flex border-t border-line p-3", collapsed ? "flex-col items-center gap-1" : "items-center justify-between")}>
+        <Brand collapsed={collapsed} brand={brand} />
+        <NavLinks collapsed={collapsed} nav={nav} />
+        <div
+          className={cn(
+            "flex border-t border-line p-3",
+            collapsed ? "flex-col items-center gap-1" : "items-center justify-between",
+          )}
+        >
           {gateEnabled && (
             <button
               type="button"
@@ -141,14 +173,23 @@ export function Sidebar({ gateEnabled }: { gateEnabled: boolean }) {
             className="inline-flex size-8 items-center justify-center rounded-lg text-muted hover:bg-slate-100 hover:text-ink"
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
-            {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+            {collapsed ? (
+              <PanelLeftOpen className="size-4" />
+            ) : (
+              <PanelLeftClose className="size-4" />
+            )}
           </button>
         </div>
       </aside>
 
       {/* Mobile drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
+        <div
+          className="fixed inset-0 z-40 md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation"
+        >
           <button
             type="button"
             className="absolute inset-0 bg-slate-900/30"
@@ -157,7 +198,7 @@ export function Sidebar({ gateEnabled }: { gateEnabled: boolean }) {
           />
           <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-white shadow-xl">
             <div className="flex items-center justify-between pr-3">
-              <Brand collapsed={false} />
+              <Brand collapsed={false} brand={brand} />
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
@@ -167,7 +208,7 @@ export function Sidebar({ gateEnabled }: { gateEnabled: boolean }) {
                 <X className="size-5" />
               </button>
             </div>
-            <NavLinks collapsed={false} onNavigate={() => setMobileOpen(false)} />
+            <NavLinks collapsed={false} nav={nav} onNavigate={() => setMobileOpen(false)} />
           </aside>
         </div>
       )}

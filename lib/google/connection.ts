@@ -41,6 +41,13 @@ const SCOPES: Record<GoogleClient, { required: string; satisfiedBy: string[] }> 
       "https://www.googleapis.com/auth/webmasters",
     ],
   },
+  youtube: {
+    required: "https://www.googleapis.com/auth/yt-analytics.readonly",
+    satisfiedBy: [
+      "https://www.googleapis.com/auth/yt-analytics.readonly",
+      "https://www.googleapis.com/auth/yt-analytics-monetary.readonly",
+    ],
+  },
 };
 
 const TZ_ALIASES = new Set(["Asia/Calcutta", "Asia/Kolkata"]);

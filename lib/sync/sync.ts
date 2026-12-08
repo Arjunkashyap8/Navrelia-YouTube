@@ -6,6 +6,8 @@ import { reportRows, runReport } from "@/lib/google/ga4";
 import { queryAllSearchAnalytics, resolveSite, type GscSearchType } from "@/lib/google/gsc";
 import { toSafeError } from "@/lib/google/errors";
 import { addDays, addMonths, ga4DateToIso, todayInTimeZone } from "@/lib/metrics/periods";
+import { isYoutubeDataConfigured } from "@/lib/youtube/data";
+import { syncYoutube } from "@/lib/youtube/sync";
 
 /**
  * Daily snapshot sync.
@@ -100,6 +102,16 @@ async function doSync(opts: { force?: SyncKind }): Promise<SyncSummary> {
   const summary: SyncSummary = { kind, range, rows: {}, warnings: [] };
 
   try {
+    // YouTube first and isolated: its failure (or missing GA4/GSC setup) never blocks the others.
+    if (isYoutubeDataConfigured()) {
+      try {
+        const yt = await syncYoutube();
+        summary.rows.yt_video = yt.videos;
+        summary.rows.yt_comment = yt.comments;
+      } catch (err) {
+        summary.warnings.push(`YouTube: ${toSafeError(err).message}`);
+      }
+    }
     await syncGsc(range, summary);
     await syncGa4(range, summary);
     summary.rows.cachePurged = purgeExpiredCache();

@@ -125,3 +125,60 @@ export const inspections = sqliteTable("inspections", {
   result: text("result").notNull(), // JSON
   inspectedAt: integer("inspected_at").notNull(),
 });
+
+/** YouTube channel snapshot (Data API `channels` resource as JSON); one row per channel. */
+export const ytChannel = sqliteTable("yt_channel", {
+  id: text("id").primaryKey(),
+  payload: text("payload").notNull(),
+  fetchedAt: integer("fetched_at").notNull(),
+});
+
+/** Lifetime channel totals captured once per day (builds our own trend without OAuth). */
+export const ytChannelDaily = sqliteTable("yt_channel_daily", {
+  date: text("date").primaryKey(),
+  subscribers: integer("subscribers"),
+  views: integer("views").notNull(),
+  videos: integer("videos").notNull(),
+});
+
+export const ytVideo = sqliteTable("yt_video", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  publishedAt: text("published_at").notNull(),
+  thumbnail: text("thumbnail"),
+  durationSec: integer("duration_sec").notNull(),
+  type: text("type").notNull(), // short | video | live
+  privacy: text("privacy").notNull(),
+  tags: text("tags").notNull(), // JSON array
+  categoryId: text("category_id"),
+  hasCaptions: integer("has_captions").notNull(),
+  isHd: integer("is_hd").notNull(),
+  views: integer("views").notNull(),
+  likes: integer("likes"),
+  comments: integer("comments"),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+/** Lifetime per-video totals captured once per day. */
+export const ytVideoDaily = sqliteTable(
+  "yt_video_daily",
+  {
+    date: text("date").notNull(),
+    videoId: text("video_id").notNull(),
+    views: integer("views").notNull(),
+    likes: integer("likes"),
+    comments: integer("comments"),
+  },
+  (t) => [primaryKey({ columns: [t.date, t.videoId] })],
+);
+
+export const ytComment = sqliteTable("yt_comment", {
+  id: text("id").primaryKey(),
+  videoId: text("video_id"),
+  author: text("author").notNull(),
+  authorImage: text("author_image"),
+  text: text("text").notNull(),
+  likes: integer("likes").notNull(),
+  replies: integer("replies").notNull(),
+  publishedAt: text("published_at").notNull(),
+});

@@ -1,7 +1,7 @@
 import type Database from "better-sqlite3";
 
 /** Idempotent DDL matching ./schema.ts. Bump SCHEMA_VERSION and append statements for changes. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 const DDL = `
 CREATE TABLE IF NOT EXISTS api_cache (
@@ -60,6 +60,29 @@ CREATE TABLE IF NOT EXISTS insight_history (
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
 CREATE TABLE IF NOT EXISTS inspections (url TEXT PRIMARY KEY, result TEXT NOT NULL, inspected_at INTEGER NOT NULL);
+
+-- v2: YouTube (public Data API snapshots)
+CREATE TABLE IF NOT EXISTS yt_channel (
+  id TEXT PRIMARY KEY, payload TEXT NOT NULL, fetched_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS yt_channel_daily (
+  date TEXT PRIMARY KEY, subscribers INTEGER, views INTEGER NOT NULL, videos INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS yt_video (
+  id TEXT PRIMARY KEY, title TEXT NOT NULL, published_at TEXT NOT NULL, thumbnail TEXT,
+  duration_sec INTEGER NOT NULL, type TEXT NOT NULL, privacy TEXT NOT NULL, tags TEXT NOT NULL,
+  category_id TEXT, has_captions INTEGER NOT NULL, is_hd INTEGER NOT NULL,
+  views INTEGER NOT NULL, likes INTEGER, comments INTEGER, updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS yt_video_published ON yt_video(published_at);
+CREATE TABLE IF NOT EXISTS yt_video_daily (
+  date TEXT NOT NULL, video_id TEXT NOT NULL, views INTEGER NOT NULL, likes INTEGER, comments INTEGER,
+  PRIMARY KEY (date, video_id)
+);
+CREATE TABLE IF NOT EXISTS yt_comment (
+  id TEXT PRIMARY KEY, video_id TEXT, author TEXT NOT NULL, author_image TEXT, text TEXT NOT NULL,
+  likes INTEGER NOT NULL, replies INTEGER NOT NULL, published_at TEXT NOT NULL
+);
 `;
 
 export function migrate(db: Database.Database) {

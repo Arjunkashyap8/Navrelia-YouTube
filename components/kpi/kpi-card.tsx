@@ -20,6 +20,8 @@ export interface KpiProps {
   sparkPrev?: number[];
   target?: { value: number; projected: number | null; monthLabel: string } | null;
   note?: string;
+  /** Tooltip text when the metric has no glossary entry. */
+  info?: string;
 }
 
 export function KpiCard({
@@ -33,6 +35,7 @@ export function KpiCard({
   sparkPrev,
   target,
   note,
+  info,
 }: KpiProps) {
   const { fmt } = useFmt();
   const g = glossary ? GLOSSARY[glossary] : undefined;
@@ -47,6 +50,7 @@ export function KpiCard({
             {g.formula && <span className="mt-1 block font-mono text-[11px] opacity-80">{g.formula}</span>}
           </InfoTip>
         )}
+        {!g && info && <InfoTip label={label}>{info}</InfoTip>}
       </div>
       <div className="mt-1 flex items-end justify-between gap-2">
         <p className="num text-kpi text-ink">{fmt(value, format === "number" ? "compact" : format)}</p>

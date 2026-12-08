@@ -1,6 +1,6 @@
 import "server-only";
 
-export type GoogleService = "oauth" | "ga4-data" | "ga4-admin" | "gsc" | "gsc-inspection";
+export type GoogleService = "oauth" | "ga4-data" | "ga4-admin" | "gsc" | "gsc-inspection" | "youtube-data" | "youtube-analytics";
 
 /** Error safe to show in the UI: contains Google's message, never request headers or tokens. */
 export class GoogleApiError extends Error {

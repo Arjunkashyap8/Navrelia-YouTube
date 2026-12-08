@@ -54,6 +54,8 @@ export function FilterPanel({ source, actions }: { source: DataSource; actions?:
   const count = activeFilterCount(f);
 
   const ga4 = source === "ga4" || source === "both";
+  // YouTube pages: period, granularity and comparison only (GA4/GSC filters don't apply).
+  const yt = source === "youtube";
   const gsc = source === "gsc" || source === "both";
 
   // Counts follow the selected period and the other filters.
@@ -63,6 +65,7 @@ export function FilterPanel({ source, actions }: { source: DataSource; actions?:
     if (v && k !== "view") optionKey.set(k, v);
   });
   const { data: options } = useQuery({
+    enabled: !yt,
     queryKey: ["filter-options", optionKey.toString()],
     staleTime: 10 * 60_000,
     placeholderData: (prev) => prev,
@@ -144,6 +147,7 @@ export function FilterPanel({ source, actions }: { source: DataSource; actions?:
             </Select>
           </Field>
         )}
+        {!yt && (
         <Field label="Device" htmlFor="f-device">
           <Select id="f-device" value={f.device ?? ""} onChange={(e) => set("device", e.target.value || null)}>
             <option value="">All devices</option>
@@ -154,6 +158,7 @@ export function FilterPanel({ source, actions }: { source: DataSource; actions?:
             ))}
           </Select>
         </Field>
+        )}
         {ga4 && (
           <Field label="Customers" htmlFor="f-cust">
             <Select id="f-cust" value={f.customer ?? ""} onChange={(e) => set("cust", e.target.value || null)}>
@@ -166,6 +171,7 @@ export function FilterPanel({ source, actions }: { source: DataSource; actions?:
             </Select>
           </Field>
         )}
+        {!yt && (
         <Field label="Country" htmlFor="f-country">
           <Select id="f-country" value={f.country ?? ""} onChange={(e) => set("country", e.target.value || null)}>
             <option value="">All countries</option>
@@ -176,6 +182,7 @@ export function FilterPanel({ source, actions }: { source: DataSource; actions?:
             ))}
           </Select>
         </Field>
+        )}
         {gsc && (
           <Field label="Search queries" htmlFor="f-brand">
             <Select id="f-brand" value={f.brand ?? ""} onChange={(e) => set("brand", e.target.value || null)}>
@@ -190,7 +197,9 @@ export function FilterPanel({ source, actions }: { source: DataSource; actions?:
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 text-caption text-muted">
           <span aria-live="polite">
-            {count === 0
+            {yt
+              ? "Uploads, views and watch time follow the selected period."
+              : count === 0
               ? "No filters applied. Showing all traffic."
               : `${count} ${count === 1 ? "filter" : "filters"} applied — every figure and its comparison period are both narrowed.`}
           </span>

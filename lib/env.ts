@@ -88,6 +88,12 @@ const envSchema = z.object({
           .filter(Boolean),
       ),
   ),
+  YT_API_KEY: optionalString,
+  // Validated where used (lib/youtube) so a typo never blocks the GA4/GSC dashboard from booting.
+  YT_CHANNEL_ID: optionalString,
+  YT_CLIENT_ID: optionalString,
+  YT_CLIENT_SECRET: optionalString,
+  YT_REFRESH_TOKEN: optionalString,
   DASHBOARD_PASSWORD: z.preprocess(
     blankToUndefined,
     z.string().min(8, "must be at least 8 characters").optional(),
@@ -116,7 +122,7 @@ export function getEnv(): Env {
   return cached;
 }
 
-export type GoogleClient = "ga4" | "gsc";
+export type GoogleClient = "ga4" | "gsc" | "youtube";
 
 export type GoogleCredentials =
   | { ok: true; clientId: string; clientSecret: string; refreshToken: string }
@@ -124,7 +130,7 @@ export type GoogleCredentials =
 
 export function getGoogleCredentials(client: GoogleClient): GoogleCredentials {
   const env = getEnv();
-  const prefix = client === "ga4" ? "GA4" : "GSC";
+  const prefix = client === "ga4" ? "GA4" : client === "gsc" ? "GSC" : "YT";
   const values = {
     clientId: env[`${prefix}_CLIENT_ID`],
     clientSecret: env[`${prefix}_CLIENT_SECRET`],
@@ -148,7 +154,7 @@ export function getGoogleCredentials(client: GoogleClient): GoogleCredentials {
 
 export interface EnvVarStatus {
   name: string;
-  group: "GA4" | "Search Console" | "Site" | "Access" | "AI";
+  group: "GA4" | "Search Console" | "YouTube" | "Site" | "Access" | "AI";
   secret: boolean;
   set: boolean;
   /** Only for non-secret values. */
@@ -187,6 +193,11 @@ export function envSummary(): EnvVarStatus[] {
     row("GSC_CLIENT_SECRET", "Search Console", true, true),
     row("GSC_REFRESH_TOKEN", "Search Console", true, true),
     row("GSC_SITE_URL", "Search Console", false, false),
+    row("YT_API_KEY", "YouTube", true, false),
+    row("YT_CHANNEL_ID", "YouTube", false, false),
+    row("YT_CLIENT_ID", "YouTube", true, false),
+    row("YT_CLIENT_SECRET", "YouTube", true, false),
+    row("YT_REFRESH_TOKEN", "YouTube", true, false),
     row("GOOGLE_TOKEN_ENDPOINT", "Site", false, true),
     row("SITE_ORIGIN", "Site", false, true),
     row("REPORT_CURRENCY", "Site", false, true),

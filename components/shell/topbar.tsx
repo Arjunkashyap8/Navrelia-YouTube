@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { navItemFor } from "@/lib/nav";
+import { navItemFor, YT_NAV } from "@/lib/nav";
 import { FilterPanel } from "./filter-panel";
 import { FreshnessBadge } from "./freshness-badge";
 import { PageHeader } from "./page-header";
@@ -12,11 +12,13 @@ import { ExportPdfButton } from "./topbar-actions";
  * period + filter panel. Pages the filters don't affect (Settings, Realtime) show the header
  * and actions only.
  */
-export function Topbar() {
+export function Topbar({ variant = "navrelia" }: { variant?: "navrelia" | "youtube" }) {
   const pathname = usePathname();
-  const item = navItemFor(pathname);
+  const yt = variant === "youtube";
+  const item = navItemFor(pathname, yt ? YT_NAV : undefined);
   const showPanel = item?.filters !== false;
-  const actions = (
+  // GA4/GSC freshness and the GA4/GSC PDF report don't apply to the YouTube dashboard.
+  const actions = yt ? null : (
     <>
       <FreshnessBadge />
       {showPanel && <ExportPdfButton />}
